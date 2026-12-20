@@ -17,7 +17,7 @@ import Rewards from "../pages/rewards/Rewards";
 import CompetitionLobby from "../pages/competitions/CompetitionLobby";
 import Friends from "../pages/friends/Friends";
 import Profile from "../pages/profile/Profile";
-import Notifications from "../pages/notifications/notifications";
+import Notifications from "../pages/notifications/Notifications";
 import Settings from "../pages/settings/Settings";
 
 
