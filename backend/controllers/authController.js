@@ -3,7 +3,7 @@ const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 
 // REGISTER STUDENT
-const registerStudent = async (req, res) => {
+const register = async (req, res) => {
   try {
     const {
       fullName,
@@ -15,55 +15,58 @@ const registerStudent = async (req, res) => {
       school,
     } = req.body;
 
+    // Check required fields
     if (
       !fullName ||
       !username ||
       !email ||
       !password ||
       !studentClass ||
-      !department
+      !department ||
+      !school
     ) {
       return res.status(400).json({
         message: "Please fill in all required fields",
       });
     }
 
-    const normalizedEmail = email.toLowerCase().trim();
-    const normalizedUsername = username.toLowerCase().trim();
-
+    // Check if student already exists
     const existingStudent = await Student.findOne({
       $or: [
-        { email: normalizedEmail },
-        { username: normalizedUsername },
+        { email: email.toLowerCase() },
+        { username: username },
       ],
     });
 
     if (existingStudent) {
-      return res.status(409).json({
+      return res.status(400).json({
         message: "Email or username already exists",
       });
     }
 
-    const hashedPassword = await bcrypt.hash(password, 12);
+    // Hash password
+    const hashedPassword = await bcrypt.hash(password, 10);
 
+    // Create student
     const student = await Student.create({
       fullName,
-      username: normalizedUsername,
-      email: normalizedEmail,
+      username,
+      email: email.toLowerCase(),
       password: hashedPassword,
       studentClass,
       department,
       school,
     });
 
+    // Create JWT token
     const token = jwt.sign(
       { id: student._id },
       process.env.JWT_SECRET,
       { expiresIn: "7d" }
     );
 
-    res.status(201).json({
-      message: "Account created successfully!",
+    return res.status(201).json({
+      message: "Registration successful!",
       token,
       student: {
         id: student._id,
@@ -72,33 +75,35 @@ const registerStudent = async (req, res) => {
         email: student.email,
         studentClass: student.studentClass,
         department: student.department,
+        school: student.school,
         points: student.points,
-        xp: student.xp,
         level: student.level,
       },
     });
   } catch (error) {
-    console.error("Registration error:", error.message);
+    console.error("REGISTER ERROR:", error);
 
-    res.status(500).json({
+    return res.status(500).json({
       message: "Registration failed",
+      error: error.message,
     });
   }
 };
 
 // LOGIN STUDENT
-const loginStudent = async (req, res) => {
+const login = async (req, res) => {
   try {
     const { email, password } = req.body;
 
     if (!email || !password) {
       return res.status(400).json({
-        message: "Enter your email and password",
+        message: "Please enter your email and password",
       });
     }
 
+    // Find student
     const student = await Student.findOne({
-      email: email.toLowerCase().trim(),
+      email: email.toLowerCase(),
     });
 
     if (!student) {
@@ -107,6 +112,7 @@ const loginStudent = async (req, res) => {
       });
     }
 
+    // Compare passwords
     const passwordMatch = await bcrypt.compare(
       password,
       student.password
@@ -118,13 +124,14 @@ const loginStudent = async (req, res) => {
       });
     }
 
+    // Create JWT token
     const token = jwt.sign(
       { id: student._id },
       process.env.JWT_SECRET,
       { expiresIn: "7d" }
     );
 
-    res.status(200).json({
+    return res.status(200).json({
       message: "Login successful!",
       token,
       student: {
@@ -134,21 +141,22 @@ const loginStudent = async (req, res) => {
         email: student.email,
         studentClass: student.studentClass,
         department: student.department,
+        school: student.school,
         points: student.points,
-        xp: student.xp,
         level: student.level,
       },
     });
   } catch (error) {
-    console.error("Login error:", error.message);
+    console.error("LOGIN ERROR:", error);
 
-    res.status(500).json({
+    return res.status(500).json({
       message: "Login failed",
+      error: error.message,
     });
   }
 };
 
 module.exports = {
-  registerStudent,
-  loginStudent,
+  register,
+  login,
 };
